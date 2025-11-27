@@ -6,7 +6,7 @@ class ProductTile extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
-  const ProductTile({
+  const        ProductTile({
     super.key,
     required this.product,
     required this.onEdit,
@@ -44,7 +44,7 @@ class ProductTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-
+        
             // Product details
             Expanded(
               child: Column(
@@ -66,7 +66,7 @@ class ProductTile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-
+        
                   Text(
                     product.description,
                     style: TextStyle(fontSize: 13, color: Colors.grey[700]),
@@ -98,7 +98,7 @@ class ProductTile extends StatelessWidget {
                 ],
               ),
             ),
-
+        
             // Action buttons
             Column(
               children: [
@@ -120,3 +120,47 @@ class ProductTile extends StatelessWidget {
     );
   }
 }
+
+
+// Future<Either<Failure, List<ProductModel>>> fetchProducts({
+  //   DateTime? startDate,
+  //   DateTime? endDate,
+  // }) async {
+  //   final orderBy = "createAt";
+  //   final limit = 10;
+  //   try {
+  //     Query query = _firestore.collection(FirebaseCollection.products);
+  //     // Date Filter
+  //     if (startDate != null && endDate != null) {
+  //       query = query
+  //           .where(
+  //             orderBy,
+  //             isGreaterThanOrEqualTo: Timestamp.fromDate(startDate),
+  //           )
+  //           .where(orderBy, isLessThanOrEqualTo: Timestamp.fromDate(endDate));
+  //     }
+
+  //     if (lastDoc != null) {
+  //       query = query.startAfterDocument(lastDoc!);
+  //     }
+  //     final result = await query.orderBy(orderBy).limit(limit).get();
+
+  //     if (result.docs.length >= limit) {
+  //       lastDoc = result.docs.last;
+  //     }
+
+  //     final products = result.docs
+  //         .map(
+  //           (doc) => ProductModel.fromMap(doc.data() as Map<String, dynamic>),
+  //         )
+  //         .toList();
+
+  //     return right(products);
+  //   } on FirebaseException catch (e) {
+  //     return left(
+  //       ServerFailure(FirestoreCloudExceptionMapper.mapFirestoreException(e)),
+  //     );
+  //   } catch (e) {
+  //     return left(ServerFailure('Unexpected error: $e'));
+  //   }
+  // }

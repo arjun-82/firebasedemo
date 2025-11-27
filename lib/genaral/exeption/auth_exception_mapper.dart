@@ -1,6 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 
-class FirebaseExceptionMapper {
+class FirebaseAuthExceptionMapper {
   static String mapFirebaseAuthException(FirebaseAuthException e) {
     switch (e.code) {
       case 'invalid-email':

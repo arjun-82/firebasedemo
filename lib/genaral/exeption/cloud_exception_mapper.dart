@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-class FirestoreExceptionMapper {
+class FirestoreCloudExceptionMapper {
   static String mapFirestoreException(FirebaseException e) {
     switch (e.code) {
       case 'permission-denied':

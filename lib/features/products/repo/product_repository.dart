@@ -5,6 +5,7 @@ import 'package:firebase_demo/genaral/exeption/cloud_exception_mapper.dart';
 import 'package:firebase_demo/genaral/exeption/failures.dart';
 import 'package:firebase_demo/genaral/utils/firebase_collection.dart';
 
+// @lazySingleton
 class ProductRepository {
   final _firestore = FirebaseFirestore.instance;
   Future<Either<Failure, ProductModel>> addProduct(
@@ -20,82 +21,153 @@ class ProductRepository {
       return right(model);
     } on FirebaseException catch (e) {
       return left(
-        ServerFailure(FirestoreExceptionMapper.mapFirestoreException(e)),
+        ServerFailure(FirestoreCloudExceptionMapper.mapFirestoreException(e)),
       );
     } catch (e) {
       return left(ServerFailure('Unexpected error: $e'));
     }
   }
 
-  Future<Either<Failure, List<ProductModel>>> getProducts() async {
-    try {
-      final snapshot = await _firestore
-          .collection(FirebaseCollection.products)
-          .get();
-      final list = snapshot.docs
-          .map((doc) => ProductModel.fromMap(doc.data()))
-          .toList();
-      return right(list);
-    } on FirebaseException catch (e) {
-      return left(
-        ServerFailure(FirestoreExceptionMapper.mapFirestoreException(e)),
-      );
-    } catch (e) {
-      return left(ServerFailure('Unexpected error: $e'));
-    }
-  }
+  QueryDocumentSnapshot? lastDoc;
+  bool noMoreData = false;
 
-  // ---------------------------- LazyLoading -----------------------------------------
-  Future<Either<Failure, List<ProductModel>>> getPaginated({
-    DocumentSnapshot? startAfter,
-    int limit = 10,
+  Future<Either<Failure, List<ProductModel>>> fetchProducts({
+    DateTime? startDate,
+    DateTime? endDate,
   }) async {
+    if (noMoreData) return right([]);
+    final orderBy = "createAt";
+    final limit = 10;
     try {
-      Query query = _firestore
-          .collection(FirebaseCollection.products)
-          .limit(limit);
-      if (startAfter != null) query = query.startAfterDocument(startAfter);
+      Query query = _firestore.collection(FirebaseCollection.products);
 
-      final snapshot = await query.get();
-      final list = snapshot.docs
-          .where((doc) => doc.data() != null)
+      // First add orderBy
+      query = query.orderBy(orderBy);
+
+      // Date Filter
+      if (startDate != null && endDate != null) {
+        query = query
+            .where(
+              orderBy,
+              isGreaterThanOrEqualTo: Timestamp.fromDate(startDate),
+            )
+            .where(orderBy, isLessThanOrEqualTo: Timestamp.fromDate(endDate));
+      }
+
+      // Add pagination after orderBy
+      if (lastDoc != null) {
+        query = query.startAfterDocument(lastDoc!);
+      }
+
+      // Add limit at the end
+      query = query.limit(limit);
+
+      final result = await query.get();
+
+      if (result.docs.length >= limit) {
+        lastDoc = result.docs.last;
+      } else {
+        noMoreData = true;
+      }
+
+      final products = result.docs
           .map(
-            (doc) => ProductModel.fromMap(doc.data()! as Map<String, dynamic>),
+            (doc) => ProductModel.fromMap(doc.data() as Map<String, dynamic>),
           )
           .toList();
-      return Right(list);
+
+      return right(products);
     } on FirebaseException catch (e) {
       return left(
-        ServerFailure(FirestoreExceptionMapper.mapFirestoreException(e)),
+        ServerFailure(FirestoreCloudExceptionMapper.mapFirestoreException(e)),
       );
     } catch (e) {
       return left(ServerFailure('Unexpected error: $e'));
     }
   }
 
-  Future<Either<Failure, Unit>> update(ProductModel products) async {
+  Future<Either<Failure, List<ProductModel>>> fetchProductFilter({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    final orderBy = "createAt";
+    try {
+      Query query = _firestore.collection(FirebaseCollection.products);
+      query = query.orderBy(orderBy);
+      if (startDate != null && endDate != null) {
+        query = query
+            .where(
+              orderBy,
+              isGreaterThanOrEqualTo: Timestamp.fromDate(startDate),
+            )
+            .where(orderBy, isLessThanOrEqualTo: Timestamp.fromDate(endDate));
+      }
+      final result = await query.get();
+      final products = result.docs
+          .map(
+            (doc) => ProductModel.fromMap(doc.data() as Map<String, dynamic>),
+          )
+          .toList();
+
+      return right(products);
+    } on FirebaseException catch (e) {
+      return left(
+        ServerFailure(FirestoreCloudExceptionMapper.mapFirestoreException(e)),
+      );
+    } catch (e) {
+      return left(ServerFailure('Unexpected error: $e'));
+    }
+  }
+
+  void clearData() {
+    lastDoc = null;
+    noMoreData = false;
+  }
+
+  Future<Either<Failure, ProductModel>> updateProduct(
+    ProductModel products,
+  ) async {
     try {
       await _firestore
           .collection(FirebaseCollection.products)
           .doc(products.id)
           .update(products.toMap());
-      return right(unit);
+      return right(products);
     } on FirebaseException catch (e) {
       return left(
-        ServerFailure(FirestoreExceptionMapper.mapFirestoreException(e)),
+        ServerFailure(FirestoreCloudExceptionMapper.mapFirestoreException(e)),
       );
     } catch (e) {
       return left(ServerFailure('Unexpected error: $e'));
     }
   }
 
-  Future<Either<Failure, Unit>> delete(String id) async {
+  Future<Either<Failure, num>> fetchTotalProductPrice({
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    try {
+      final collectionRef = _firestore.collection(FirebaseCollection.products);
+      final aggregateQuery = collectionRef.aggregate(sum("offerPrice"));
+      final result = await aggregateQuery.get();
+      final total = result.getSum("offerPrice") ?? 0;
+      return right(total);
+    } on FirebaseException catch (e) {
+      return left(
+        ServerFailure(FirestoreCloudExceptionMapper.mapFirestoreException(e)),
+      );
+    } catch (e) {
+      return left(ServerFailure('Unexpected error: $e'));
+    }
+  }
+
+  Future<Either<Failure, Unit>> deleteProduct(String id) async {
     try {
       await _firestore.collection(FirebaseCollection.products).doc(id).delete();
       return right(unit);
     } on FirebaseException catch (e) {
       return left(
-        ServerFailure(FirestoreExceptionMapper.mapFirestoreException(e)),
+        ServerFailure(FirestoreCloudExceptionMapper.mapFirestoreException(e)),
       );
     } catch (e) {
       return left(ServerFailure('Unexpected error: $e'));

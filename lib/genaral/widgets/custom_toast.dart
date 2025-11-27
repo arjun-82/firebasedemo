@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 
-class PopToast {
+class CustomToast {
   static void showSuccess(String message) {
     _showToast(message, Colors.greenAccent.shade700, Icons.check_circle);
   }
@@ -39,7 +39,7 @@ class PopToast {
     _showOverlay(bgColor, icon, message);
   }
 
-  static void _showOverlay(Color bgColor, IconData icon,String message) {
+  static void _showOverlay(Color bgColor, IconData icon, String message) {
     final overlay = OverlayEntry(
       builder: (context) => Positioned(
         top: 50,

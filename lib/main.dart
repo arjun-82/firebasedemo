@@ -12,6 +12,8 @@ Future<void> main() async {
 
   runApp(const MyApp());
 }
+GlobalKey<NavigatorState> navigatorKey = 
+  GlobalKey<NavigatorState>();
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -21,6 +23,7 @@ class MyApp extends StatelessWidget {
       providers: [ChangeNotifierProvider(create: (_) => ProductProvider())],
       child: MaterialApp(
         title: 'Product Detils',
+        navigatorKey:navigatorKey,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         ),
